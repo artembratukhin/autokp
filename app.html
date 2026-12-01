@@ -545,7 +545,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-11-27 15-30</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-01 11-10</span></p>
   </header>
 
   <div class="side">
@@ -1110,7 +1110,7 @@ const split=(a,b)=>`<div>${a}</div><i></i><div>${b}</div>`;
 const NAME_IN_PRICES={aqua:"Aqua",fc:"Family Club",villas:"Villas",riviera:"Riviera",sky:"Sky Castle",gl:"Grand Life"};
 const LAT2CYR={c:"с",o:"о",e:"е",p:"р",a:"а",x:"х",C:"С",O:"О",E:"Е",P:"Р",A:"А",X:"Х",B:"В",M:"М",H:"Н",K:"К",T:"Т"};
 const normStatus=s=>String(s||"").replace(/[coepaxCOEPAXBMHKT]/g,c=>LAT2CYR[c]).trim().toLowerCase();
-const isFree=s=>normStatus(s).startsWith("свободно");
+const isFree=s=>{const n=normStatus(s);return n.startsWith("свободно")||n.startsWith("бесплатная бронь")}; // «Бесплатная бронь» — по сути свободен
 const isRes=s=>normStatus(s).startsWith("резерв");
 const toNum=v=>{const n=parseFloat(String(v??"").replace(/[^\d,.-]/g,"").replace(",","."));return isFinite(n)?n:0};
 const pad2=v=>String(v).padStart(2,"0");
