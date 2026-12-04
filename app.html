@@ -153,6 +153,8 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 .calcslide.gl .card.gold{border-color:#d9b98a}
 .calcslide.gl .card.gold .h,.calcslide.gl .card.gold .b{color:#fff}
 .calcslide.gl .card.gold .h{background:var(--gold)}
+.calcslide.gl .card.gold .sm{color:rgba(255,255,255,.9)}
+.calcslide .card.gold .bonus{background:none!important;-webkit-text-fill-color:currentColor;color:#fff}
 .calcslide.gl .card.gold .b{background:var(--gold-shade),var(--gold)}
 .calcslide.gl .sm{color:#5c4038}
 .calcslide.gl .inst{color:#2d070d}
@@ -545,7 +547,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 14-15</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 14-25</span></p>
   </header>
 
   <div class="side">
@@ -1250,6 +1252,11 @@ function syncForm(){
 }
 const SHARE_LBL={"500":"1/2","250":"1/4","125":"1/8"};
 /* Стандартный ГД после оплаты по объекту и части — из «Справочника» (иначе из прайса). null — сравнивать не с чем */
+/* Стандартные дни ITC по объекту/типу из «Справочника» (null — не знаем) */
+function stdItc(){
+  const o=$("obj").value,u=(UNITS[o]||[]).find(x=>x.id===$("unit").value),sh=$("share").value;
+  const d=DIR[((o==="gl"?(u?"grand life "+(u.block||String(u.id).slice(-1)):""):NAME_IN_PRICES[o])||"").toLowerCase()+"|"+sh];
+  const v=d&&d.itc!==undefined&&d.itc!==""?+d.itc:null;return v>0?v:null}
 function stdGdFull(){
   const o=$("obj").value,u=(UNITS[o]||[]).find(x=>x.id===$("unit").value),sh=$("share").value;
   const d=DIR[((o==="gl"?(u?"grand life "+(u.block||String(u.id).slice(-1)):""):NAME_IN_PRICES[o])||"").toLowerCase()+"|"+sh];
@@ -1414,7 +1421,8 @@ function calcInto(el){
   }
   const cI=casaItc(),rciN=Math.round(num("rci")),itcN=cI&&!$("manual").checked?cI.base:Math.round(num("itc")),itcB=cI?cI.bonus:0;
   const rciD=`<span class="big">${L.itc(rciN)}</span><span class="sm">${L.d60s}</span>`,itcD=`<span class="big${itcB?" hasb":""}">${itcB?`${itcN}<em class="bonus">+${L.bonus(itcB)}</em>`:L.itc(itcN)}</span><span class="sm">${L.itcs}</span>`;
-  if(rciN>0||itcN>0)items.push({h:163,html:card(L.days,rciN>0&&itcN>0?split(rciD,itcD):`<div>${rciN>0?rciD:itcD}</div>`,{cls:"days"})});
+  const sI=stdItc(),itcUp=sI!==null&&itcN+itcB>sI; // дней ITC больше стандарта — блок золотой
+  if(rciN>0||itcN>0)items.push({h:163,html:card(L.days,rciN>0&&itcN>0?split(rciD,itcD):`<div>${rciN>0?rciD:itcD}</div>`,{cls:"days",gold:itcUp})});
   // плашка срока условий — под расчётами справа (как в макете: до 5 блоков + плашка).
   // Не помещается — срок становится заголовком карточки условий под планировкой (без второй акцентной плашки)
   // справа под расчётами, если влезает с нормальными промежутками (≥14 px); иначе — в левую панель под условия оплаты
