@@ -469,6 +469,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 
 .cards{position:absolute;left:830px;width:1010px;top:144px;display:flex;flex-direction:column}
 .row{display:grid;grid-template-columns:493px 493px;gap:24px;flex-shrink:0}
+.cards .row{grid-template-columns:1fr 1fr}
 .card{display:flex;flex-direction:column;border-radius:20px;box-shadow:0 5px 10px rgba(0,0,0,.3);flex-shrink:0;height:134px;overflow:hidden}
 .card .h{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;letter-spacing:.04em;background:var(--card-head);border-radius:20px 20px 0 0;padding:0 16px;text-align:center}
 .card .h span{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -547,7 +548,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 14-25</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 14-50</span></p>
   </header>
 
   <div class="side">
@@ -1437,11 +1438,14 @@ function calcInto(el){
   const NY=nyOn()&&obj==="gl";
   const TOP=NY?198:obj==="gl"?176:140,AVAIL=(NY?882:1030)-TOP,sum=items.reduce((a,b)=>a+b.h,0);
   const gap=Math.max(6,Math.min(NY?40:obj==="gl"?28:20,(AVAIL-sum)/Math.max(1,items.length-1)));
-  const top=obj==="gl"?TOP:TOP+Math.max(0,(AVAIL-sum-gap*(items.length-1))/2); // Grand Life: карточки от верха, как в макете
+  // не влезает даже с минимальными промежутками — уменьшаем весь столбец карточек (ширина колонки та же — карточки шире в разметке, затем scale)
+  const gapS=Math.max(gap,12),full=sum+gapS*(items.length-1),k=full>AVAIL?AVAIL/full:1;
+  const top=obj==="gl"||k<1?TOP:TOP+Math.max(0,(AVAIL-sum-gap*(items.length-1))/2); // Grand Life: карточки от верха, как в макете
+  const cardsSt=k<1?`top:${top}px;gap:${gapS}px;width:${(1010/k).toFixed(1)}px;transform:scale(${k.toFixed(4)});transform-origin:0 0`:`top:${top}px;gap:${gap}px`;
 
   el.innerHTML=`${NY?`<img class="nyd back" src="partners/ny2026/ca_rib_r.png" style="left:1007px;top:420px;width:913px" alt="">`:""}<div class="left"><div class="cat goldfill edge">${shLbl?(l==="ru"?`${shLbl} часть `:`${shLbl} part of `):""}${esc(cat)}</div><div class="specs">${sp.map(s=>`<span>${s}</span>`).join("")}</div>
    ${planHtml(L,cat)}${bottom}${badge}</div>${logo()}${OPT?`<div class="optt">${L.option(OPT)}</div>`:""}
-   <div class="cards" style="top:${top}px;gap:${gap}px">${items.map(i=>i.html).join("")}</div>${NY?nyDecor(L,dl):""}`;
+   <div class="cards" style="${cardsSt}">${items.map(i=>i.html).join("")}</div>${NY?nyDecor(L,dl):""}`;
   el.classList.toggle("ny",NY);
 
   el.classList.toggle("sky",obj==="sky");el.classList.toggle("gl",obj==="gl");
