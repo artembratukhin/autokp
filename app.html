@@ -549,7 +549,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 15-15</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 18-25</span></p>
   </header>
 
   <div class="side">
@@ -1176,9 +1176,13 @@ async function loadLive(){
     const H={},G={},BYAREA={};
     const CY2LA={"е":"e","а":"a","о":"o","с":"c","р":"p","х":"x","у":"y","к":"k","м":"m","т":"t","н":"h","в":"b"};
     const nk=v=>String(v||"").toLowerCase().trim().replace(/\s+/g," ").replace(/[еаосрхукмтнв](?=[a-z]|$)|(?<=[a-z])[еаосрхукмтнв]/g,c=>CY2LA[c]);
-    utp.forEach(r=>{if(!r[0]||!r[1]||!r[9])return;const k=nk(r[0])+"|"+nk(r[1]);
-      H[k]=toNum(r[9]);if(r[10])G[k]=toNum(r[10]);
-      const m=String(r[1]).match(/^([\d,.]+)\s*кв/);if(m)(BYAREA[String(r[0]).toLowerCase()]=BYAREA[String(r[0]).toLowerCase()]||[]).push({area:toNum(m[1]),hotel:toNum(r[9]),gd:toNum(r[10])})});
+    // колонки ищем по заголовку (в УТП их переставляют): доход — «Реальный доход от отельного управления», ГД — «Гарантированн…»
+    const uh=(utp.find(r=>r.some(c=>/реальный доход/i.test(c)))||[]).map(c=>String(c||"").toLowerCase());
+    const cI=uh.findIndex(c=>/реальный доход/.test(c)),cG=uh.findIndex(c=>/гарантир/.test(c));
+    const IC=cI>=0?cI:9,GC=cG>=0?cG:-1;
+    utp.forEach(r=>{if(!r[0]||!r[1]||!r[IC]||!/\d/.test(r[IC]))return;const k=nk(r[0])+"|"+nk(r[1]);
+      H[k]=toNum(r[IC]);if(GC>=0&&r[GC])G[k]=toNum(r[GC]);
+      const m=String(r[1]).match(/^([\d,.]+)\s*кв/);if(m)(BYAREA[String(r[0]).toLowerCase()]=BYAREA[String(r[0]).toLowerCase()]||[]).push({area:toNum(m[1]),hotel:toNum(r[IC]),gd:GC>=0?toNum(r[GC]):""})});
     const hotel=(obj,cat)=>H[nk(obj)+"|"+nk(cat)]||"";
     const gdOf=(obj,cat)=>G[nk(obj)+"|"+nk(cat)]||"";
     // Villas / Riviera: доход зависит от площади дома — точное совпадение, иначе пропорционально ближайшей планировке
