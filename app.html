@@ -549,7 +549,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-04 19-10</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-10 15-25</span></p>
   </header>
 
   <div class="side">
@@ -631,6 +631,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
           <button type="button" data-k="discUnit" data-v="pct" aria-pressed="true">%</button>
           <button type="button" data-k="discUnit" data-v="eur" aria-pressed="false">€</button>
         </span></span></label>
+      <label class="check full" id="discPctWrap"><input type="checkbox" id="discPct" checked> Показывать % скидки в заголовке «Ваша выгода»</label>
       <label class="full">Условия действуют до <input id="deadline" type="date"></label>
       <label class="inst-only">Срок, мес <input id="months" value="42" inputmode="numeric"></label>
       <label class="inst-only">Первый взнос
@@ -1393,7 +1394,7 @@ function calcInto(el){
 
   // правая колонка: какие карточки и что золотое — решает шаблон
   const items=[];let gold=0;
-  if(hasDisc){items.push({h:134,html:`<div class="row">${card(L.special,eur(eff),{gold:true})}${card(L.benefit(st.discUnit==="pct"?pct(dv,l):Math.round(discPct*10)/10>=2?pct(discPct,l):""),eur(benefit))}</div>`});gold++}
+  if(hasDisc){items.push({h:134,html:`<div class="row">${card(L.special,eur(eff),{gold:true})}${card(L.benefit(!$("discPct").checked?"":st.discUnit==="pct"?pct(dv,l):Math.round(discPct*10)/10>=2?pct(discPct,l):""),eur(benefit))}</div>`});gold++}
   const curH=shLbl?L.currentShare(shLbl,obj):L.current;
   if(isSky){items.push({h:134,html:`<div class="row">${card(curH,eur(price),{gold:!hasDisc})}${card(L.growth,L.growthV)}</div>`})}
   else{
@@ -1465,6 +1466,7 @@ function calcInto(el){
 function render(){
   const L=T[st.lang],l=st.lang,obj=$("obj").value;
   const price=num("price"),fin=num("final"),dv=num("disc");
+  $("discPctWrap").hidden=!(dv>0);
   const benefit=st.discUnit==="pct"?price*dv/100:dv, eff=price-benefit, hasDisc=benefit>0;
   const discPct=price?benefit/price*100:0;
   const promoOn=st.pay==="inst"&&$("promo").checked&&$("obj").value!=="gl",{pv,pvp}=pvOf(eff,promoOn),months=Math.max(1,num("months")),monthly=(eff-pv)/months;
@@ -1507,14 +1509,14 @@ function render(){
 }
 
 /* ---------- Сборное КП: несколько юнитов, суммарный слайд ---------- */
-const ITEM_IDS=["obj","share","unit","manual","cat","area","room","floor","price","final","plot","hotel","disc","months","pv","gdmode","gdinst","gdboost","gdfull","rci","itc","promo","nyGl"];
+const ITEM_IDS=["obj","share","unit","manual","cat","area","room","floor","price","final","plot","hotel","disc","discPct","months","pv","gdmode","gdinst","gdboost","gdfull","rci","itc","promo","nyGl"];
 let KP=[],CUR=0;
 const allSky=()=>st.mode==="multi"&&KP.length?KP.every(k=>k.obj==="sky"):$("obj").value==="sky";
 const kpObj=()=>st.mode==="multi"&&KP.length?(KP.every(k=>k.obj===KP[0].obj)?KP[0].obj:null):$("obj").value;
 function snap(){const o={pay:st.pay,discUnit:st.discUnit,pvUnit:st.pvUnit};ITEM_IDS.forEach(id=>{const e=$(id);o[id]=e.type==="checkbox"?e.checked:e.value});return o}
 function putSnap(o){
   st.pay=o.pay;st.discUnit=o.discUnit;st.pvUnit=o.pvUnit||"pct";
-  ITEM_IDS.forEach(id=>{const e=$(id);if(e.type==="checkbox"){e.checked=!!o[id];return}
+  ITEM_IDS.forEach(id=>{const e=$(id);if(e.type==="checkbox"){e.checked=o[id]===undefined?id==="discPct":!!o[id];return}
     if(id==="unit"&&o.unit&&![...e.options].some(x=>x.value===o.unit)){const t=document.createElement("option");t.value=o.unit;t.dataset.tmp="1";e.appendChild(t)}
     e.value=o[id]});
 }
@@ -1596,7 +1598,7 @@ function summaryInto(el,Ms,L){
   const hasDisc=ben>0,anySky=Ms.some(m=>m.obj==="sky"),allFin=Ms.every(m=>m.fin>0);
   const kinds=new Set(Ms.map(m=>m.inst?(m.boost?"boost":"std"):"full"));
   const items=[];let gold=0;const P=(a,b)=>pct(b?a/b*100:0,l);
-  if(hasDisc){items.push({h:134,html:`<div class="row">${card(L.special,eur(eff),{gold:true})}${card(L.benefit(price&&Math.round(ben/price*1000)/10>=2?P(ben,price):""),eur(ben))}</div>`});gold++}
+  if(hasDisc){items.push({h:134,html:`<div class="row">${card(L.special,eur(eff),{gold:true})}${card(L.benefit($("discPct").checked&&price&&Math.round(ben/price*1000)/10>=2?P(ben,price):""),eur(ben))}</div>`});gold++}
   const cur=card(L.current,eur(price),{gold:!hasDisc});if(!hasDisc)gold++;
   if(anySky)items.push({h:134,html:cur}); // есть Sky Castle — без «Роста стоимости в год», цена на всю ширину
   else if(allFin){
