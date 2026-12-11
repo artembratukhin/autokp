@@ -549,7 +549,7 @@ label.check input{width:18px;height:18px;flex:0 0 18px;min-width:18px;margin:0;a
 <div class="app">
   <header class="top">
     <h1>АвтоКП</h1>
-    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-10 15-25</span></p>
+    <p>Выберите объект и юнит, задайте условия и скачайте PDF. <b id="priceMonth"></b><span id="priceTs"></span> <span style="opacity:.55">· версия 2026-12-11 11-40</span></p>
   </header>
 
   <div class="side">
@@ -1144,8 +1144,11 @@ async function loadLive(){
     // все листы — одним обращением к серверу (см. batcher)
     const [prices,aqua,fc,villas,sky,utp,riv,gl,dir]=await Promise.all([
       get("'Цены'!A2:BO3000"),get(`'src_Aqua ${month}'!C2:AE1500`),get(`'src_Family_Club ${month}'!C2:AE1500`),
-      get("'src_Villas'!A4:D300"),get("'src_Sky_Castle'!B4:D400"),get("'УТП'!B16:L120"),
+      get("'src_Villas'!A4:T300"),get("'src_Sky_Castle'!B4:D400"),get("'УТП'!B16:L120"),
       get("'src_Riviera'!A4:G300"),get(`'src_GL ${month}'!A6:AE800`).catch(()=>[]),get("'Справочник'!B2:H60").catch(()=>[])]);
+    // Участки вилл: «Справочник», колонки T:U («Вилла №», «Участок, м²»)
+    const plots=await get("'Справочник'!T2:U60").catch(()=>[]),PLOT={};
+    (plots||[]).forEach(r=>{const id=String((r||[])[0]||"").trim().replace(/^№\s*/,""),a=toNum((r||[])[1]);if(/^\d+$/.test(id)&&a>0)PLOT[id]=a});
     // дни ITC для Casa Linda — с листов «Касалинда - 100% оплата / Рассрочка» (строки «Юнит», «ITC», «Бонус…»)
     Promise.all([get("'Касалинда - 100% оплата'!A1:Z60").catch(()=>[]),get("'Касалинда - Рассрочка'!A1:Z60").catch(()=>[])]).then(([f,i])=>{CASA_ITC.full=casaParse(f);CASA_ITC.inst=casaParse(i);render()});
     // «Цены»: ключ «Объект|юнит|доля» — дальше либо цена и цена на окончание, либо статус
@@ -1158,6 +1161,19 @@ async function loadLive(){
     // Свободные части: сколько строк с ключом доли (берём максимум по столбцам — ключ может повторяться в разных блоках)
     Object.entries(CNT).forEach(([ck,n])=>{const k=ck.slice(ck.indexOf("#")+1),[o,u,sh]=k.split("|"),id=o+"|"+u;
       if(P[id]&&P[id][sh])P[id][sh].count=Math.max(P[id][sh].count||0,n)});
+    // Доли вилл из src_Villas (блок «Villas» → номер виллы → строки «N-1…N-8»), если в «Цены» их ещё нет.
+    // Цена доли — колонка «цена <месяц>» после «размер доли», на окончание — «стоимость фин…», статус — «свободно/…».
+    (villas||[]).forEach((r,i)=>{
+      if(String((r||[])[0]||"").trim()!=="Villas")return;
+      const vid=String((villas[i+1]||[])[0]||"").trim();if(!/^\d+$/.test(vid))return;
+      const id="Villas|"+vid;if(P[id]&&Object.keys(P[id]).some(k=>k!=="1000"))return;
+      const hdr=(villas[i-1]||[]).map(h=>String(h||"").toLowerCase().trim()),iSz=hdr.findIndex(h=>/размер доли/.test(h));
+      let iP=hdr.findIndex((h,k)=>k>iSz&&iSz>=0&&/^цена/.test(h)),iF=hdr.findIndex(h=>/стоимость фин/.test(h));if(iP<0)iP=13;if(iF<0)iF=15;
+      const rows=[];for(let j=i;j<villas.length&&/^\d+-\d+$/.test(String((villas[j]||[])[2]||"").trim());j++)rows.push(villas[j]);
+      const pr=toNum((rows[0]||[])[iP]);if(!rows.length||!(pr>0))return;
+      const free=rows.filter(x=>x.slice(iF+1).some(c=>/^свобод/i.test(String(c||"").trim()))).length;
+      P[id]=P[id]||{};P[id]["125"]={price:pr,final:toNum(rows[0][iF]),count:free};
+      if(!S[id+"|125"])S[id+"|125"]=`Свободно: ${free} из ${rows.length}`});
     // Доли: база — самая маленькая доля юнита в прайсе (обычно 1/8); 1/4 = 2 × 1/8, 1/2 = 4 × 1/8.
     // Доли меньше минимальной не создаются (если в прайсе только 1/4 — у юнита нет 1/8).
     // Производная доля доступна, только если свободных частей хватает.
@@ -1199,7 +1215,7 @@ async function loadLive(){
       fc:fromSrc(fc,"fc","Family club",r=>String(r[0])+String(r[2]||"")),
       villas:firstBlock(villas).filter(r=>/^\d+$/.test(String(r[0]||"").trim())).map(r=>{const id=String(r[0]).trim();
         const a=toNum(r[2]),h=byArea("Villas",a);
-        return mk("villas",id,{cat:"Villa",area:a,room:id,floor:"",hotel:h.hotel,gd:h.gd,hotelEst:h.est,status:r[1]||""})}).filter(u=>u.price>0||Object.keys(u.shares||{}).some(k=>k!=="1000"&&u.shares[k].price>0)).sort(natural),
+        return mk("villas",id,{cat:"Villa",area:a,plot:PLOT[id]||"",room:id,floor:"",hotel:h.hotel,gd:h.gd,hotelEst:h.est,status:r[1]||""})}).filter(u=>u.price>0||Object.keys(u.shares||{}).some(k=>k!=="1000"&&u.shares[k].price>0)).sort(natural),
       riviera:riv.filter(r=>/^\d+$/.test(String(r[0]||"").trim())).map(r=>{const id=String(r[0]).trim(),a=toNum(r[3]),h=byArea("Riviera",a);
         return mk("riviera",id,{cat:"Townhouse",area:a,plot:toNum(r[6]),room:id,floor:"",hotel:h.hotel,gd:h.gd,hotelEst:h.est,status:r[1]||""})}).filter(u=>u.price>0||Object.keys(u.shares||{}).some(k=>k!=="1000"&&u.shares[k].price>0)).sort(natural),
       sky:sky.filter(r=>/^\d+$/.test(String(r[0]||"").trim())).map(r=>{const id=String(r[0]).trim();
